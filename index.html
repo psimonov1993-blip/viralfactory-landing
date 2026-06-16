@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ViralFactory — Telegram-бот для роста в Instagram</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #08080f;
+      --bg2: #111119;
+      --bg3: #18181f;
+      --accent: #7c3aed;
+      --accent2: #a855f7;
+      --gold: #f59e0b;
+      --green: #10b981;
+      --pink: #ec4899;
+      --text: #f0eeff;
+      --muted: #8a84a8;
+      --border: rgba(124,58,237,0.22);
+      --border2: rgba(255,255,255,0.07);
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    /* blobs */
+    .blob { position: fixed; border-radius: 50%; filter: blur(130px); pointer-events: none; z-index: 0; opacity: 0.14; }
+    .b1 { width: 700px; height: 700px; background: var(--accent); top: -250px; left: -200px; }
+    .b2 { width: 550px; height: 550px; background: var(--pink); bottom: 5%; right: -180px; }
+    .b3 { width: 450px; height: 450px; background: var(--gold); top: 55%; left: 35%; }
+
+    /* layout */
+    .wrap { position: relative; z-index: 1; max-width: 940px; margin: 0 auto; padding: 0 20px; }
+
+    /* NAV */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(8,8,15,0.88); backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border2);
+    }
+    .nav-inner { max-width: 940px; margin: 0 auto; padding: 13px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .logo { font-weight: 800; font-size: 16px; color: var(--text); text-decoration: none; letter-spacing: -.3px; }
+    .logo span { color: var(--accent2); }
+    .nav-links { display: flex; gap: 22px; list-style: none; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; transition: color .2s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; border: none; border-radius: 9px;
+      padding: 9px 20px; font-size: 14px; font-weight: 700;
+      cursor: pointer; text-decoration: none; white-space: nowrap;
+      transition: opacity .2s, transform .15s;
+      box-shadow: 0 4px 20px rgba(124,58,237,0.38);
+    }
+    .nav-btn:hover { opacity: .88; transform: translateY(-1px); }
+    @media (max-width: 600px) { .nav-links { display: none; } }
+
+    /* HERO */
+    .hero { padding: 80px 0 60px; text-align: center; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(124,58,237,0.13); border: 1px solid var(--border);
+      border-radius: 100px; padding: 7px 18px;
+      font-size: 13px; color: var(--accent2); margin-bottom: 30px; font-weight: 600;
+    }
+    .hero h1 {
+      font-size: clamp(30px, 5.8vw, 56px); font-weight: 900;
+      line-height: 1.1; letter-spacing: -1.5px; margin-bottom: 20px;
+    }
+    .hero h1 em { font-style: normal; color: var(--accent2); }
+    .hero h1 .g { color: var(--gold); }
+    .hero-sub { font-size: clamp(15px, 2.2vw, 18px); color: var(--muted); max-width: 580px; margin: 0 auto 36px; }
+    .hero-sub b { color: var(--text); }
+    .hero-trial { font-size: 13px; color: var(--muted); margin-top: 14px; }
+    .hero-trial b { color: var(--green); }
+
+    .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn-main {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; text-decoration: none; padding: 16px 34px;
+      border-radius: 13px; font-size: 17px; font-weight: 800;
+      box-shadow: 0 8px 32px rgba(124,58,237,0.42);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn-main:hover { transform: translateY(-3px); box-shadow: 0 14px 44px rgba(124,58,237,0.56); }
+    .btn-sec {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border); color: var(--text);
+      text-decoration: none; padding: 16px 28px;
+      border-radius: 13px; font-size: 16px; font-weight: 600;
+      transition: background .2s;
+    }
+    .btn-sec:hover { background: var(--bg3); }
+
+    /* PULSE */
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(124,58,237,.5); } 60% { box-shadow: 0 0 0 14px rgba(124,58,237,0); } }
+    .pulse { animation: pulse 2.4s infinite; }
+
+    /* STATS */
+    .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin: 56px 0; }
+    .s-card { background: var(--bg2); border: 1px solid var(--border2); border-radius: 16px; padding: 24px 18px; text-align: center; }
+    .s-num {
+      font-size: clamp(30px,5vw,44px); font-weight: 900;
+      background: linear-gradient(135deg, var(--accent2), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .s-label { font-size: 13px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+
+    /* SECTION TITLES */
+    section { padding: 70px 0; }
+    .sec-label { text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: 2.5px; color: var(--accent2); margin-bottom: 10px; }
+    h2 { font-size: clamp(24px,4vw,38px); font-weight: 900; line-height: 1.15; letter-spacing: -.5px; margin-bottom: 14px; }
+    .sec-sub { color: var(--muted); font-size: 15px; max-width: 540px; margin-bottom: 44px; line-height: 1.6; }
+
+    /* PAIN */
+    .pain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr)); gap: 14px; }
+    .pain-card { background: var(--bg2); border: 1px solid rgba(239,68,68,.18); border-radius: 14px; padding: 22px; display: flex; gap: 14px; align-items: flex-start; }
+    .p-ico { font-size: 26px; flex-shrink: 0; }
+    .p-title { font-weight: 700; font-size: 14px; margin-bottom: 5px; }
+    .p-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* WHAT BOT DOES */
+    .bot-intro {
+      background: linear-gradient(135deg, rgba(124,58,237,.11), rgba(168,85,247,.07));
+      border: 1px solid var(--border); border-radius: 20px; padding: 38px;
+      text-align: center; margin-bottom: 36px;
+    }
+    .bot-intro .bi-icon { font-size: 52px; margin-bottom: 14px; }
+    .bot-intro h3 { font-size: 22px; font-weight: 800; margin-bottom: 10px; }
+    .bot-intro p { color: var(--muted); font-size: 15px; max-width: 520px; margin: 0 auto; }
+
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 14px; }
+    .feat { background: var(--bg2); border: 1px solid var(--border2); border-radius: 15px; padding: 24px; transition: border-color .2s, transform .2s; }
+    .feat:hover { border-color: var(--accent2); transform: translateY(-4px); }
+    .f-ico { width: 46px; height: 46px; background: rgba(124,58,237,.15); border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 14px; }
+    .f-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+    .f-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* HOW */
+    .steps { display: flex; flex-direction: column; }
+    .step { display: flex; gap: 22px; padding: 26px 0 26px 36px; border-left: 2px solid var(--border); position: relative; }
+    .step::before {
+      content: attr(data-n); position: absolute; left: -15px; top: 26px;
+      width: 28px; height: 28px; background: var(--accent); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; color: #fff;
+    }
+    .step:last-child { border-left-color: transparent; }
+    .step-ico { font-size: 28px; flex-shrink: 0; }
+    .step h4 { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+    .step p { font-size: 13px; color: var(--muted); }
+
+    /* CASES */
+    .cases-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap: 16px; }
+    .case-card {
+      background: var(--bg2); border: 1px solid var(--border2); border-radius: 16px; overflow: hidden;
+      transition: border-color .2s, transform .2s;
+    }
+    .case-card:hover { border-color: var(--accent2); transform: translateY(-4px); }
+    .case-head { padding: 20px 22px 14px; display: flex; align-items: center; gap: 14px; }
+    .case-ava { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .case-name { font-weight: 800; font-size: 15px; }
+    .case-niche { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .case-divider { height: 1px; background: var(--border2); margin: 0 22px; }
+    .case-stats { padding: 16px 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cs { }
+    .cs-val { font-size: 20px; font-weight: 900; }
+    .cs-val.green { color: var(--green); }
+    .cs-val.gold { color: var(--gold); }
+    .cs-val.pink { color: var(--pink); }
+    .cs-val.purple { color: var(--accent2); }
+    .cs-lab { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+    .case-quote { padding: 0 22px 20px; font-size: 13px; color: var(--muted); font-style: italic; line-height: 1.5; }
+
+    .big-proof {
+      background: linear-gradient(135deg, rgba(16,185,129,.1), rgba(124,58,237,.08));
+      border: 1px solid rgba(16,185,129,.25); border-radius: 18px; padding: 32px;
+      display: flex; gap: 22px; align-items: flex-start; margin-top: 24px;
+    }
+    .bp-icon { font-size: 36px; flex-shrink: 0; }
+    .bp-text { font-size: 16px; line-height: 1.65; }
+    .bp-text b { color: var(--green); }
+    .bp-text .gold { color: var(--gold); }
+    .bp-author { margin-top: 10px; font-size: 12px; color: var(--muted); }
+
+    /* PRICING */
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px,1fr)); gap: 14px; margin-bottom: 36px; }
+    .plan {
+      background: var(--bg2); border: 1px solid var(--border2); border-radius: 18px; padding: 28px 22px;
+      display: flex; flex-direction: column; position: relative; transition: border-color .2s, transform .2s;
+    }
+    .plan:hover { transform: translateY(-4px); }
+    .plan.hot { border-color: var(--accent2); background: linear-gradient(160deg, rgba(124,58,237,.13), var(--bg2)); }
+    .plan-badge {
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-size: 11px; font-weight: 800; padding: 4px 14px; border-radius: 100px;
+      white-space: nowrap;
+    }
+    .plan-name { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    .plan-price { font-size: 28px; font-weight: 900; margin-bottom: 4px; }
+    .plan-price span { font-size: 14px; font-weight: 500; color: var(--muted); }
+    .plan-period { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+    .plan-lim { font-size: 13px; color: var(--accent2); font-weight: 700; margin-bottom: 16px; }
+    .plan-features { list-style: none; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+    .plan-features li { font-size: 13px; display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+    .plan-features li .ic { flex-shrink: 0; margin-top: 1px; }
+    .plan-features li .ok { color: var(--green); }
+    .plan-features li .no { color: #555; }
+    .plan-features li .no-text { color: #666; }
+    .plan-cta {
+      display: block; text-align: center; margin-top: 22px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; text-decoration: none; padding: 12px;
+      border-radius: 10px; font-size: 14px; font-weight: 700;
+      transition: opacity .2s;
+    }
+    .plan-cta:hover { opacity: .85; }
+    .plan-cta.ghost {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .plan-cta.ghost:hover { background: var(--bg3); color: var(--text); }
+
+    /* ACCESS TABLE */
+    .access-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .access-table { width: 100%; border-collapse: collapse; min-width: 540px; }
+    .access-table th, .access-table td { padding: 11px 14px; text-align: center; font-size: 13px; border-bottom: 1px solid var(--border2); }
+    .access-table th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; }
+    .access-table td:first-child { text-align: left; font-weight: 500; color: var(--text); }
+    .access-table tr:hover td { background: rgba(124,58,237,.05); }
+    .tick { color: var(--green); font-size: 16px; }
+    .cross { color: #444; font-size: 15px; }
+
+    /* FINAL CTA */
+    .cta-box {
+      background: linear-gradient(135deg, rgba(124,58,237,.18), rgba(236,72,153,.1));
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 64px 40px; text-align: center; margin: 24px 0 80px;
+    }
+    .cta-box h2 { margin-bottom: 14px; }
+    .cta-box p { color: var(--muted); font-size: 17px; max-width: 480px; margin: 0 auto 34px; }
+    .cta-note { margin-top: 14px; font-size: 13px; color: var(--muted); }
+
+    /* FOOTER */
+    footer { border-top: 1px solid var(--border2); padding: 26px 20px; text-align: center; font-size: 13px; color: var(--muted); }
+    footer a { color: var(--accent2); text-decoration: none; }
+
+    /* REVEAL */
+    .reveal { opacity: 0; transform: translateY(22px); transition: opacity .5s ease, transform .5s ease; }
+    .revealed { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 600px) {
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .stats-row .s-card:last-child { grid-column: 1/-1; }
+      .hero { padding: 56px 0 44px; }
+      .cta-box { padding: 40px 20px; }
+      .big-proof { flex-direction: column; gap: 12px; }
+      .step { padding-left: 26px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+<div class="blob b3"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a class="logo" href="#">Viral<span>Factory</span></a>
+    <ul class="nav-links">
+      <li><a href="#what">Что делает</a></li>
+      <li><a href="#cases">Кейсы</a></li>
+      <li><a href="#pricing">Тарифы</a></li>
+    </ul>
+    <a class="nav-btn pulse" href="https://t.me/ViralfactBot" target="_blank" rel="noopener">🤖 Попробовать 7 дней бесплатно</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="wrap">
+  <section class="hero">
+    <div class="badge">🔥 Проверено на реальных аккаунтах — цифры внизу</div>
+    <h1>
+      Скидываешь ссылку на Reels —<br>
+      получаешь <em>уникальное видео</em>,<br>
+      заголовок и <span class="g">описание</span>
+    </h1>
+    <p class="hero-sub">
+      Telegram-бот, который <b>уникализирует чужой Reels</b>, парсит вирусные ролики
+      у нужных тебе аккаунтов и генерирует готовый контент. Ты публикуешь сам — бот делает всё остальное.
+    </p>
+    <div class="cta-row">
+      <a class="btn-main pulse" href="https://t.me/ViralfactBot" target="_blank" rel="noopener">
+        🚀 Начать бесплатно — 7 дней
+      </a>
+      <a class="btn-sec" href="#cases">Смотреть кейсы →</a>
+    </div>
+    <div class="hero-trial"><b>7 дней бесплатно</b> · Без автопродления · Только Telegram</div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="s-card reveal">
+      <div class="s-num" data-target="80940437" data-suffix="млн">0</div>
+      <div class="s-label">просмотров за 30 дней — реальный аккаунт пользователя</div>
+    </div>
+    <div class="s-card reveal">
+      <div class="s-num" data-target="20000" data-suffix="К">0</div>
+      <div class="s-label">подписчиков за 1 месяц у Кристины (@krisrami777)</div>
+    </div>
+    <div class="s-card reveal">
+      <div class="s-num" data-target="2000" data-suffix="К">0</div>
+      <div class="s-label">подписчиков за 6 дней у Тимура (@timurramazaz)</div>
+    </div>
+  </div>
+</div>
+
+<!-- PAIN -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Проблема</div>
+    <h2>Почему ты не растёшь — хотя снимаешь</h2>
+    <p class="sec-sub">Большинство авторов застревают на одном из этих этапов. Обычно — на всех сразу.</p>
+    <div class="pain-grid">
+      <div class="pain-card reveal">
+        <div class="p-ico">🔄</div>
+        <div>
+          <div class="p-title">Не знаешь, что снимать</div>
+          <div class="p-desc">Смотришь чужие ролики, ищешь идеи — и всё равно не понимаешь, что именно сейчас залетает в твоей нише.</div>
+        </div>
+      </div>
+      <div class="pain-card reveal">
+        <div class="p-ico">⏳</div>
+        <div>
+          <div class="p-title">Часы на один пост</div>
+          <div class="p-desc">Написать заголовок, описание, придумать тему — это марафон. А результат непредсказуем.</div>
+        </div>
+      </div>
+      <div class="pain-card reveal">
+        <div class="p-ico">🎲</div>
+        <div>
+          <div class="p-title">Алгоритм не продвигает</div>
+          <div class="p-desc">Видео уникальное, но Instagram считает его «слабым» ещё до публикации. Просмотров нет — алгоритм не верит.</div>
+        </div>
+      </div>
+      <div class="pain-card reveal">
+        <div class="p-ico">📉</div>
+        <div>
+          <div class="p-title">Нет системы — нет роста</div>
+          <div class="p-desc">Один рилс залетел, следующий — 300 просмотров. Потому что нет воспроизводимой системы, только везение.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT BOT DOES -->
+<section id="what">
+  <div class="wrap">
+    <div class="sec-label">Решение</div>
+    <h2>Что делает ViralFactory</h2>
+    <div class="bot-intro reveal">
+      <div class="bi-icon">🤖</div>
+      <h3>Бот в Telegram — твой ассистент по контенту</h3>
+      <p>Скидываешь ссылку или задачу — получаешь готовый результат. Ты остаёшься автором и публикуешь сам. Бот берёт на себя всю техническую и творческую рутину.</p>
+    </div>
+
+    <div class="feat-grid">
+      <div class="feat reveal">
+        <div class="f-ico">🔗</div>
+        <div class="f-title">Уникализация видео по ссылке</div>
+        <div class="f-desc">Скидываешь ссылку на любой Instagram Reels — бот скачивает, обрабатывает через ffmpeg (меняет метаданные, пересжимает) и отдаёт уникальный файл, который алгоритм не распознаёт как копию.</div>
+      </div>
+      <div class="feat reveal">
+        <div class="f-ico">✂️</div>
+        <div class="f-title">Обрезка и монтаж</div>
+        <div class="f-desc">Обрезаем по времени — убираем начало, конец или середину. Кадрируем под нужный формат. Всё в боте, без сторонних приложений.</div>
+      </div>
+      <div class="feat reveal">
+        <div class="f-ico">🎯</div>
+        <div class="f-title">Заголовок, цепляющий с первой строки</div>
+        <div class="f-desc">ИИ анализирует видео и пишет заголовок по проверенным формулам вирусного контента. До 5 вариантов на выбор.</div>
+      </div>
+      <div class="feat reveal">
+        <div class="f-ico">📝</div>
+        <div class="f-title">Описание 1200+ символов</div>
+        <div class="f-desc">Полноценное описание с крючком, 5 пунктами, NLP-вопросом и CTA. Под твой стиль и нишу. Публикуешь — и всё.</div>
+      </div>
+      <div class="feat reveal">
+        <div class="f-ico">🔍</div>
+        <div class="f-title">Парсинг вирусных Reels</div>
+        <div class="f-desc">Указываешь аккаунты конкурентов — бот собирает их лучшие ролики, считает виральность и показывает, что сейчас работает в твоей нише.</div>
+      </div>
+      <div class="feat reveal">
+        <div class="f-ico">📰</div>
+        <div class="f-title">Горячие темы и новости</div>
+        <div class="f-desc">ИИ ищет актуальные инфоповоды по твоим темам и предлагает идеи для контента, которые сейчас в тренде.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Как это работает</div>
+    <h2>От ссылки до готового контента — 3 минуты</h2>
+    <p class="sec-sub">Не нужно монтировать, редактировать или придумывать заголовки. Получаешь готовый файл и текст — публикуешь сам.</p>
+    <div class="steps">
+      <div class="step reveal" data-n="1">
+        <div class="step-ico">📲</div>
+        <div>
+          <h4>Запускаешь @ViralfactBot</h4>
+          <p>Нажимаешь /start, настраиваешь нишу и Instagram-никнейм. Занимает минуту. 7 дней free без карточки.</p>
+        </div>
+      </div>
+      <div class="step reveal" data-n="2">
+        <div class="step-ico">🔗</div>
+        <div>
+          <h4>Скидываешь ссылку на Reels или задачу</h4>
+          <p>Ссылка на вирусный ролик, список конкурентов для парсинга, или просто тема — бот принимает любой формат.</p>
+        </div>
+      </div>
+      <div class="step reveal" data-n="3">
+        <div class="step-ico">⚙️</div>
+        <div>
+          <h4>Бот обрабатывает</h4>
+          <p>Уникализирует видео, генерирует заголовки и описание. Парсит виральные ролики нужных аккаунтов. Всё в Telegram — не нужны сторонние сервисы.</p>
+        </div>
+      </div>
+      <div class="step reveal" data-n="4">
+        <div class="step-ico">📩</div>
+        <div>
+          <h4>Получаешь готовый результат</h4>
+          <p>Уникальный видеофайл + заголовок + описание. Выбираешь лучший вариант из нескольких предложенных.</p>
+        </div>
+      </div>
+      <div class="step reveal" data-n="5">
+        <div class="step-ico">🚀</div>
+        <div>
+          <h4>Публикуешь сам в Instagram</h4>
+          <p>Загружаешь видео и текст в Instagram вручную. Полный контроль над тем, что и когда выходит — на твоей стороне.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CASES -->
+<section id="cases">
+  <div class="wrap">
+    <div class="sec-label">Реальные результаты</div>
+    <h2>Кейсы пользователей бота</h2>
+    <p class="sec-sub">Это скриншоты из профессиональной панели Instagram — не выдуманные цифры.</p>
+
+    <div class="cases-grid">
+      <!-- CASE 1 -->
+      <div class="case-card reveal">
+        <div class="case-head">
+          <div class="case-ava" style="background:linear-gradient(135deg,#7c3aed,#ec4899)">🧠</div>
+          <div>
+            <div class="case-name">@krisrami777</div>
+            <div class="case-niche">Кристина Рами · Психология</div>
+          </div>
+        </div>
+        <div class="case-divider"></div>
+        <div class="case-stats">
+          <div class="cs"><div class="cs-val green">+20 200</div><div class="cs-lab">подписчиков<br>за ~40 дней</div></div>
+          <div class="cs"><div class="cs-val gold">22,1 млн</div><div class="cs-lab">просмотров<br>за 30 дней</div></div>
+          <div class="cs"><div class="cs-val pink">+30,4 тыс.</div><div class="cs-lab">новых подписчиков<br>за месяц</div></div>
+          <div class="cs"><div class="cs-val purple">3,2 млн</div><div class="cs-lab">просмотров<br>за последние 30 дней</div></div>
+        </div>
+        <div class="case-quote">«Стартовала с 12 подписчиков в апреле 2026 — к концу мая 20 000+. Видео бот уникализировал, я писала подписи по шаблонам из бота.»</div>
+      </div>
+
+      <!-- CASE 2 -->
+      <div class="case-card reveal">
+        <div class="case-head">
+          <div class="case-ava" style="background:linear-gradient(135deg,#f59e0b,#ec4899)">🎵</div>
+          <div>
+            <div class="case-name">@timurramazaz</div>
+            <div class="case-niche">Тимур · Музыкальный продюсер</div>
+          </div>
+        </div>
+        <div class="case-divider"></div>
+        <div class="case-stats">
+          <div class="cs"><div class="cs-val green">+2 000</div><div class="cs-lab">подписчиков<br>за 6 дней</div></div>
+          <div class="cs"><div class="cs-val gold">2,7 млн</div><div class="cs-lab">просмотров<br>за 30 дней</div></div>
+          <div class="cs"><div class="cs-val pink">15 → 2 389</div><div class="cs-lab">подписчиков<br>18–27 мая 2026</div></div>
+          <div class="cs"><div class="cs-val purple">+359%</div><div class="cs-lab">прирост<br>за период</div></div>
+        </div>
+        <div class="case-quote">«Начал с 15 подписчиков 18 мая. Через 6 дней уже 2 389. Первый ролик через бота — 38,7 тысяч просмотров.»</div>
+      </div>
+
+      <!-- CASE 3 — автор -->
+      <div class="case-card reveal">
+        <div class="case-head">
+          <div class="case-ava" style="background:linear-gradient(135deg,#10b981,#7c3aed)">📈</div>
+          <div>
+            <div class="case-name">@narimramaz</div>
+            <div class="case-niche">Нариман · Автор бота</div>
+          </div>
+        </div>
+        <div class="case-divider"></div>
+        <div class="case-stats">
+          <div class="cs"><div class="cs-val green">24 000</div><div class="cs-lab">подписчиков<br>за 30 дней</div></div>
+          <div class="cs"><div class="cs-val gold">80,9 млн</div><div class="cs-lab">просмотров<br>за 30 дней</div></div>
+          <div class="cs"><div class="cs-val pink">58,4 млн</div><div class="cs-lab">просмотров<br>в следующем месяце</div></div>
+          <div class="cs"><div class="cs-val purple">+1 007%</div><div class="cs-lab">прирост<br>аудитории</div></div>
+        </div>
+        <div class="case-quote">«Я создаю инструменты и тестирую их на своём аккаунте первым. 408 → 24 000 подписчиков за 30 дней — это то, что показывает система.»</div>
+      </div>
+    </div>
+
+    <div class="big-proof reveal">
+      <div class="bp-icon">💬</div>
+      <div>
+        <div class="bp-text">
+          «За последние 60 дней мой аккаунт вырос с нуля до <b>24 000 подписчиков</b>.
+          <span class="gold">80,9 миллиона просмотров за 30 дней</span> — и это без закупа рекламы, без вирусных случайностей.
+          Только система: нашёл вирусный ролик → уникализировал через бота → поставил правильный заголовок и описание → опубликовал.
+          Всё. Именно это ViralFactory делает для тебя.»
+        </div>
+        <div class="bp-author">— Нариман, @narimramaz · автор канала «Рост через цифру» и создатель бота</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="wrap">
+    <div class="sec-label">Тарифы</div>
+    <h2>Выбери свой план</h2>
+    <p class="sec-sub">7 дней бесплатно — без карточки, без автопродления. Потом — удобный тариф через ЮKassa.</p>
+
+    <div class="pricing-grid">
+      <!-- FREE -->
+      <div class="plan reveal">
+        <div class="plan-name">Free</div>
+        <div class="plan-price">0 ₽</div>
+        <div class="plan-period">Пробный период — 7 дней</div>
+        <div class="plan-lim">5 генераций / день</div>
+        <ul class="plan-features">
+          <li><span class="ic ok">✓</span> Поиск по теме</li>
+          <li><span class="ic ok">✓</span> Обработка видео</li>
+          <li><span class="ic ok">✓</span> Новости</li>
+          <li><span class="ic ok">✓</span> Настройки</li>
+          <li><span class="ic no">✗</span> <span class="no-text">Reels-парсинг</span></li>
+          <li><span class="ic no">✗</span> <span class="no-text">Публикация в IG</span></li>
+        </ul>
+        <a class="plan-cta ghost" href="https://t.me/ViralfactBot" target="_blank" rel="noopener">Попробовать бесплатно</a>
+      </div>
+
+      <!-- STANDARD -->
+      <div class="plan reveal">
+        <div class="plan-name">Стандарт</div>
+        <div class="plan-price">1 990 ₽<span>/мес</span></div>
+        <div class="plan-period">Автопродление · ЮKassa</div>
+        <div class="plan-lim">10 генераций / день</div>
+        <ul class="plan-features">
+          <li><span class="ic no">✗</span> <span class="no-text">Поиск по теме</span></li>
+          <li><span class="ic no">✗</span> <span class="no-text">Обработка видео</span></li>
+          <li><span class="ic no">✗</span> <span class="no-text">Новости</span></li>
+          <li><span class="ic no">✗</span> <span class="no-text">Настройки</span></li>
+          <li><span class="ic no">✗</span> <span class="no-text">Reels-парсинг</span></li>
+          <li style="color:var(--muted);font-size:12px">Только генерация заголовков и описаний</li>
+        </ul>
+        <a class="plan-cta ghost" href="https://t.me/ViralfactBot" target="_blank" rel="noopener">Выбрать Стандарт</a>
+      </div>
+
+      <!-- PRO -->
+      <div class="plan hot reveal">
+        <div class="plan-badge">Популярный</div>
+        <div class="plan-name">Pro</div>
+        <div class="plan-price">3 990 ₽<span>/мес</span></div>
+        <div class="plan-period">Автопродление · ЮKassa</div>
+        <div class="plan-lim">20 генераций / день</div>
+        <ul class="plan-features">
+          <li><span class="ic no">✗</span> <span class="no-text">Поиск по теме</span></li>
+          <li><span class="ic ok">✓</span> Обработка видео</li>
+          <li><span class="ic ok">✓</span> Новости</li>
+          <li><span class="ic ok">✓</span> Настройки</li>
+          <li><span class="ic no">✗</span> <span class="no-text">Reels-парсинг</span></li>
+          <li><span class="ic no">✗</span> <span class="no-text">Публикация в IG</span></li>
+        </ul>
+        <a class="plan-cta" href="https://t.me/ViralfactBot" target="_blank" rel="noopener">Купить Pro</a>
+      </div>
+
+      <!-- PREMIUM -->
+      <div class="plan reveal">
+        <div class="plan-name">Premium</div>
+        <div class="plan-price">7 990 ₽<span>/мес</span></div>
+        <div class="plan-period">Автопродление · ЮKassa</div>
+        <div class="plan-lim">50 генераций / день</div>
+        <ul class="plan-features">
+          <li><span class="ic ok">✓</span> Поиск по теме</li>
+          <li><span class="ic ok">✓</span> Обработка видео</li>
+          <li><span class="ic ok">✓</span> Новости</li>
+          <li><span class="ic ok">✓</span> Настройки</li>
+          <li><span class="ic ok">✓</span> Reels-парсинг</li>
+          <li><span class="ic ok">✓</span> Публикация · до 3 IG-аккаунтов</li>
+        </ul>
+        <a class="plan-cta" href="https://t.me/ViralfactBot" target="_blank" rel="noopener">Купить Premium</a>
+      </div>
+    </div>
+
+    <!-- ACCESS TABLE -->
+    <div class="sec-label" style="margin-bottom:16px">Таблица доступа по разделам</div>
+    <div class="access-wrap reveal">
+      <table class="access-table">
+        <thead>
+          <tr>
+            <th>Раздел</th>
+            <th>Free</th>
+            <th>Стандарт</th>
+            <th>Pro</th>
+            <th>Premium</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Поиск по теме</td><td><span class="tick">✓</span></td><td><span class="cross">—</span></td><td><span class="cross">—</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Обработка видео</td><td><span class="tick">✓</span></td><td><span class="cross">—</span></td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Новости</td><td><span class="tick">✓</span></td><td><span class="cross">—</span></td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Reels-парсинг</td><td><span class="cross">—</span></td><td><span class="cross">—</span></td><td><span class="cross">—</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Публикация в Instagram</td><td><span class="cross">—</span></td><td><span class="cross">—</span></td><td><span class="cross">—</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Настройки</td><td><span class="tick">✓</span></td><td><span class="cross">—</span></td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Генерации в день</td><td>5</td><td>10</td><td>20</td><td>50</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:12px">
+      * Лимит считается по сумме генераций видео, заголовков и описаний за календарный день. Free — 7 дней без автопродления. Standard/Pro/Premium — месячная подписка с автопродлением через ЮKassa.
+    </p>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<div class="wrap">
+  <div class="cta-box reveal">
+    <div class="sec-label" style="margin-bottom:14px">Начни сегодня</div>
+    <h2>7 дней бесплатно — прямо сейчас</h2>
+    <p>Скинь первую ссылку на Reels и получи уникальное видео, заголовок и описание уже через 3 минуты.</p>
+    <a class="btn-main pulse" href="https://t.me/ViralfactBot" target="_blank" rel="noopener" style="font-size:18px;padding:18px 40px;">
+      🤖 Открыть @ViralfactBot
+    </a>
+    <div class="cta-note">Без карточки · Без автопродления · Отменить в любой момент</div>
+  </div>
+</div>
+
+<footer>
+  <p>© 2025–2026 ViralFactory &nbsp;·&nbsp; Канал: <a href="https://t.me/ViralfactBot" target="_blank">«Рост через цифру»</a> &nbsp;·&nbsp; Бот: <a href="https://t.me/ViralfactBot" target="_blank">@ViralfactBot</a></p>
+</footer>
+
+<script>
+  // ── COUNTERS ──
+  const fmtNum = (n, target) => {
+    if (target >= 1000000) return (n/1000000).toFixed(1).replace('.0','') + ' млн';
+    if (target >= 1000)    return (n >= 1000 ? Math.round(n/1000) + ' 000' : n);
+    return '+' + n;
+  };
+
+  const animCounter = (el) => {
+    const target = +el.dataset.target;
+    const dur = 2000;
+    const t0 = performance.now();
+    const tick = (now) => {
+      const p = Math.min((now - t0) / dur, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmtNum(Math.round(ease * target), target);
+      if (p < 1) requestAnimationFrame(tick);
+      else el.textContent = fmtNum(target, target);
+    };
+    requestAnimationFrame(tick);
+  };
+
+  // ── REVEAL + COUNTER TRIGGER ──
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('revealed');
+      // counter
+      if (e.target.dataset.target && !e.target._done) {
+        e.target._done = true;
+        animCounter(e.target);
+      }
+      // children counters
+      e.target.querySelectorAll('[data-target]').forEach(c => {
+        if (!c._done) { c._done = true; animCounter(c); }
+      });
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.reveal, [data-target]').forEach(el => io.observe(el));
+
+  // stagger children of grids
+  document.querySelectorAll('.feat-grid, .pain-grid, .cases-grid, .pricing-grid, .steps').forEach(grid => {
+    [...grid.children].forEach((child, i) => {
+      child.style.transitionDelay = (i * 80) + 'ms';
+    });
+  });
+</script>
+</body>
+</html>
